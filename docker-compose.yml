@@ -1,0 +1,9 @@
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    working_dir: /app
+    volumes:
+      - ./:/app
+    command: python -m unittest tests/unit/test_github_client.py
