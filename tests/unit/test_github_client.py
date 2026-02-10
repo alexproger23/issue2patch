@@ -116,6 +116,28 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(request_data["body"], {"body": "Thanks"})
         self.assertEqual(response["id"], 999)
 
+    @patch("src.integrations.github_client.urlopen")
+    def test_list_issue_comments_reads_all_pages(self, mock_urlopen):
+        mock_urlopen.side_effect = [
+            _FakeResponse([{"id": 11, "body": "first"}]),
+            _FakeResponse([{"id": 12, "body": "second"}]),
+            _FakeResponse([]),
+        ]
+
+        client = GitHubClient("octocat", "Hello-World")
+        comments = client.list_issue_comments(42, per_page=1)
+
+        self.assertEqual([item["id"] for item in comments], [11, 12])
+        self.assertEqual(mock_urlopen.call_count, 3)
+
+    def test_list_issue_comments_validates_arguments(self):
+        client = GitHubClient("octocat", "Hello-World")
+
+        with self.assertRaises(ValueError):
+            client.list_issue_comments(0)
+        with self.assertRaises(ValueError):
+            client.list_issue_comments(1, per_page=0)
+
 
 if __name__ == "__main__":
     unittest.main()

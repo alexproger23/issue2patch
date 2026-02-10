@@ -81,6 +81,37 @@ class GitHubClient:
             raise RuntimeError("GitHub API returned unexpected payload for issue comment")
         return response
 
+    def list_issue_comments(
+        self,
+        issue_number: int,
+        *,
+        per_page: int = 100,
+    ) -> list[dict[str, Any]]:
+        if issue_number <= 0:
+            raise ValueError("issue_number must be a positive integer")
+        if per_page < 1 or per_page > 100:
+            raise ValueError("per_page must be between 1 and 100")
+
+        comments: list[dict[str, Any]] = []
+        page = 1
+        while True:
+            response = self._request_json(
+                "GET",
+                f"/repos/{self.owner}/{self.repo}/issues/{issue_number}/comments",
+                query={"per_page": per_page, "page": page},
+            )
+            if not isinstance(response, list):
+                raise RuntimeError(
+                    "GitHub API returned unexpected payload for issue comments list"
+                )
+
+            comments.extend(item for item in response if isinstance(item, dict))
+            if len(response) < per_page:
+                break
+            page += 1
+
+        return comments
+
     def _request_json(
         self,
         method: str,
@@ -127,4 +158,3 @@ class GitHubClient:
             return json.loads(raw)
         except json.JSONDecodeError as error:
             raise RuntimeError("GitHub API returned invalid JSON") from error
-
